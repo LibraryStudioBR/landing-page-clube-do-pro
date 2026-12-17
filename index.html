@@ -2069,6 +2069,11 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
 (function(){
   "use strict";
   var KEY="clubeProContents_v1";
+  function normLink(u){
+    u=String(u||"").trim();
+    if(u&&!/^(https?:|mailto:|tel:|#)/i.test(u)) u="https://"+u;
+    return u;
+  }
   function clone(x){return JSON.parse(JSON.stringify(x))}
   function load(){
     try{var raw=localStorage.getItem(KEY); if(raw){var d=JSON.parse(raw); if(Array.isArray(d)) return d;}}catch(e){}
