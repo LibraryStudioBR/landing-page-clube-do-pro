@@ -1818,6 +1818,11 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
     if(!methods.length) return "";
     return '<p class="plan-pay"><small>Checkout: '+esc(methods.join(" • "))+"</small></p>";
   }
+  function normLink(u){
+    u=String(u||"").trim();
+    if(u&&!/^(https?:|mailto:|tel:|#)/i.test(u)) u="https://"+u;
+    return u;
+  }
   function renderPage(){
     var grid=document.querySelector(".plans"); if(!grid)return;
     grid.innerHTML=plans.filter(function(pl){return pl.active!==false}).map(function(pl){
@@ -2082,7 +2087,7 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
         +'<span class="content-type">'+esc(c.type||"Texto")+'</span>'
         +(c.title?"<h3>"+esc(c.title)+"</h3>":"")
         +(c.text?"<p>"+esc(c.text)+"</p>":"")
-        +(c.link?'<a class="btn btn-gold" href="'+esc(c.link)+'" target="_blank" rel="noopener">'+esc(c.button||"Abrir link")+"</a>":"")
+        +(c.link?'<a class="btn btn-gold" href="'+esc(normLink(c.link))+'" target="_blank" rel="noopener">'+esc(c.button||"Abrir link")+"</a>":"")
         +"</article>";
     }).join("");
   }
@@ -2106,6 +2111,7 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
         +field("Texto do botão do link",i,"button",c.button,"Ex.: Abrir link")
         +'<label class="plan-editor-check"><input type="checkbox" data-ct-idx="'+i+'" data-ct-field="active"'+(c.active!==false?" checked":"")+'> Mostrar na página (ativo)</label>'
         +'<div class="plan-editor-row">'
+        +'<button type="button" data-ct-act="open" data-ct-idx="'+i+'">Abrir link</button>'
         +'<button type="button" data-ct-act="up" data-ct-idx="'+i+'">↑ Subir</button>'
         +'<button type="button" data-ct-act="down" data-ct-idx="'+i+'">↓ Descer</button>'
         +'<button type="button" data-ct-act="dup" data-ct-idx="'+i+'">Duplicar</button>'
@@ -2124,7 +2130,13 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
     box.querySelectorAll("[data-ct-act]").forEach(function(btn){
       btn.addEventListener("click",function(){
         var i=+btn.getAttribute("data-ct-idx"), act=btn.getAttribute("data-ct-act");
-        if(act==="del") contents.splice(i,1);
+        if(act==="open"){
+          var u=normLink(contents[i].link);
+          if(u) window.open(u,"_blank","noopener");
+          else msg("Coloque o link neste conteúdo primeiro, depois toque em Abrir link.");
+          return;
+        }
+        else if(act==="del") contents.splice(i,1);
         else if(act==="dup"){var c=clone(contents[i]);c.title=(c.title||"Conteúdo")+" (cópia)";contents.splice(i+1,0,c);}
         else if(act==="up"&&i>0){var a=contents[i-1];contents[i-1]=contents[i];contents[i]=a;}
         else if(act==="down"&&i<contents.length-1){var b=contents[i+1];contents[i+1]=contents[i];contents[i]=b;}
