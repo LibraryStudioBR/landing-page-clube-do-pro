@@ -899,6 +899,11 @@ footer ul a:hover{color:var(--gold2)}
     <section class="admin-pane" data-pane="planos">
       <h3>Planos — lista completa</h3>
       <p class="hint">Edite todos os planos: nome, período, <b>valor</b>, descrição, benefícios, botão e link de assinatura. Pode <b>adicionar</b> plano novo, duplicar, ordenar, ocultar ou excluir. Toque em <b>Salvar planos</b> para guardar neste aparelho; a página mostra a mudança na hora.</p>
+      <div class="plan-savebar">
+        <button type="button" class="btn btn-green" id="planSaveBtnTop">Salvar planos</button>
+        <button type="button" class="btn btn-gold" id="planAddBtnTop">+ Adicionar plano</button>
+      </div>
+      <p class="hint">Também salva sozinho quando você digita. O botão <b>Salvar planos</b> fica aqui em cima e no fim da lista.</p>
       <div id="planEditorList"></div>
       <div class="admin-stack" style="margin-top:18px">
         <button type="button" class="btn btn-gold" id="planAddBtn">+ Adicionar novo plano</button>
@@ -1728,6 +1733,8 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
 
 <!-- EDITOR COMPLETO DE PLANOS -->
 <style>
+.plan-savebar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;padding:12px 0;background:var(--bg)}
+.plan-savebar .btn{flex:1;min-height:54px}
 .plan-editor-card{border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0;background:var(--surface)}
 .plan-editor-card h4{margin:0 0 4px;font-size:1.05rem}
 .plan-editor-card textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;padding:10px 11px;font:inherit;background:transparent;color:inherit}
@@ -1794,6 +1801,7 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
         else if(f==="featured"||f==="active") plans[i][f]=inp.checked;
         else plans[i][f]=inp.value;
         renderPage();
+        try{localStorage.setItem(KEY,JSON.stringify(plans)); msg("Salvo automaticamente neste aparelho.");}catch(e){}
       });
       inp.addEventListener("change",function(){
         var i=+inp.getAttribute("data-plan-idx"), f=inp.getAttribute("data-plan-field");
@@ -1821,6 +1829,10 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
     renderEditor(); renderPage(); msg("Plano novo adicionado no fim da lista. Edite o nome e o valor, depois toque em Salvar planos.");
   });
   document.getElementById("planSaveBtn").addEventListener("click",save);
+  document.getElementById("planSaveBtnTop").addEventListener("click",save);
+  document.getElementById("planAddBtnTop").addEventListener("click",function(){
+    document.getElementById("planAddBtn").click();
+  });
   document.getElementById("planExportBtn").addEventListener("click",function(){
     var blob=new Blob([JSON.stringify({app:"clube-do-pro-planos",version:1,exportedAt:new Date().toISOString(),plans:plans},null,2)],{type:"application/json"});
     var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="planos-clube-do-pro.json"; a.click();
