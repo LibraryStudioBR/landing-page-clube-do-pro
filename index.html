@@ -365,7 +365,7 @@ footer ul a:hover{color:var(--gold2)}
       <a href="#como-funciona">Como funciona</a>
       <a href="#faq">Perguntas frequentes</a>
     </nav>
-    
+    <a class="btn btn-gold header-cta" href="#admin">Login admin</a>
     <button class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false" aria-controls="mobileNav">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
@@ -379,6 +379,7 @@ footer ul a:hover{color:var(--gold2)}
   <a href="#planos">Planos</a>
   <a href="#como-funciona">Como funciona</a>
   <a href="#faq">Perguntas frequentes</a>
+  <a class="btn btn-gold" href="#admin">Login admin</a>
   <a class="btn btn-gold" href="https://clubepro.herospark.co/p/catch-military-page-1" target="_blank" rel="noopener">Quero entrar para o Clube</a>
 </nav>
 
@@ -1712,6 +1713,9 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
     if(overlay){overlay.classList.remove("open")}
     document.body.style.overflow="";
     history.replaceState(null,"",location.pathname+location.search);
+  });
+  document.querySelectorAll('a[href="#admin"]').forEach(function(a){
+    a.addEventListener("click",function(){ setTimeout(maybeShow,0); });
   });
   window.addEventListener("hashchange",maybeShow);
   maybeShow();
