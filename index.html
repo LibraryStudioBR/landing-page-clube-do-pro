@@ -825,6 +825,7 @@ footer ul a:hover{color:var(--gold2)}
     <button type="button" class="admin-tab" role="tab" data-tab="links" aria-selected="false">Links</button>
     <button type="button" class="admin-tab" role="tab" data-tab="textos" aria-selected="false">Textos</button>
     <button type="button" class="admin-tab" role="tab" data-tab="planos" aria-selected="false">Planos</button>
+        <button type="button" class="admin-tab" role="tab" data-tab="checkout" aria-selected="false">Checkout</button>
     <button type="button" class="admin-tab" role="tab" data-tab="itens" aria-selected="false">Itens (<span id="itemCount">0</span>)</button>
     <button type="button" class="admin-tab" role="tab" data-tab="guardar" aria-selected="false">Guardar</button>
   </div>
@@ -926,6 +927,22 @@ footer ul a:hover{color:var(--gold2)}
       <p class="hint">Edite título e legenda, mude a ordem ou exclua. As mudanças aparecem na página na hora.</p>
       <div id="itemList"></div>
       <p class="admin-msg" id="itemMsg" aria-live="polite"></p>
+    </section>
+
+    <section class="admin-pane" data-pane="checkout">
+      <h3>Checkout — criar e salvar</h3>
+      <p class="hint">Crie checkouts para os planos: nome, <b>valor</b>, dias grátis, link do checkout e formas de pagamento <b>Pix, cartão, boleto</b> e outros (pode marcar várias). Toque em <b>Salvar checkout</b> e em <b>Usar nos planos</b> para colocar nos botões Assinar. O pagamento de verdade acontece no link do checkout (HeroSpark).</p>
+      <div class="plan-savebar">
+        <button type="button" class="btn btn-green" id="checkoutSaveBtnTop">Salvar checkout</button>
+        <button type="button" class="btn btn-gold" id="checkoutAddBtnTop">+ Criar novo checkout</button>
+      </div>
+      <p class="admin-msg" id="checkoutMsgTop" aria-live="polite" style="margin:0 0 6px;font-size:1.05rem"></p>
+      <div id="checkoutEditorList"></div>
+      <div class="admin-stack" style="margin-top:18px">
+        <button type="button" class="btn btn-gold" id="checkoutAddBtn">+ Criar novo checkout</button>
+        <button type="button" class="btn btn-green" id="checkoutSaveBtn">Salvar checkout</button>
+      </div>
+      <p class="admin-msg" id="checkoutMsg" aria-live="polite"></p>
     </section>
 
     <section class="admin-pane" data-pane="guardar">
@@ -1888,6 +1905,122 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
     plans=clone(DEFAULTS); renderEditor(); renderPage(); save(); msg("Planos originais restaurados e salvos.");
   });
   renderEditor(); renderPage();
+})();
+</script>
+
+<!-- CRIAR CHECKOUT -->
+<script>
+(function(){
+  "use strict";
+  var KEY="clubeProCheckouts_v1", PLANS_KEY="clubeProPlans_v1";
+  var DEFAULTS=[{name:"Clube Pro — R$ 50/ano",price:"R$ 50,00/ano",trial:"30 dias grátis",link:"https://pay.herospark.com/clube-pro-138097",payPix:true,payCard:true,payBoleto:true,payOther:"",installments:"em até 12x"}];
+  function clone(x){return JSON.parse(JSON.stringify(x))}
+  function load(){
+    try{var raw=localStorage.getItem(KEY); if(raw){var d=JSON.parse(raw); if(Array.isArray(d)&&d.length) return d;}}catch(e){}
+    return clone(DEFAULTS);
+  }
+  var checkouts=load();
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function msg(text){["checkoutMsg","checkoutMsgTop"].forEach(function(id){var m=document.getElementById(id);if(m)m.textContent=text;});}
+  function field(label,idx,name,value,placeholder){
+    return '<label class="f-label">'+label+'</label><input class="f-input" data-co-idx="'+idx+'" data-co-field="'+name+'" type="text" value="'+esc(value||"")+'" placeholder="'+esc(placeholder||"")+'">';
+  }
+  function save(showMsg){
+    try{
+      localStorage.setItem(KEY,JSON.stringify(checkouts));
+      if(showMsg!==false){
+        var hora=new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+        msg("✓ Checkout salvo neste aparelho às "+hora+": "+checkouts.length+" checkout(s) na lista.");
+        ["checkoutSaveBtn","checkoutSaveBtnTop"].forEach(function(id){
+          var b=document.getElementById(id); if(!b)return;
+          var original=b.textContent; b.textContent="✓ Salvo!";
+          setTimeout(function(){b.textContent=original;},2500);
+        });
+      }
+    }catch(e){msg("Não consegui salvar neste navegador.");}
+  }
+  function render(){
+    var box=document.getElementById("checkoutEditorList"); if(!box)return;
+    box.innerHTML=checkouts.map(function(co,i){
+      return '<div class="plan-editor-card"><h4>'+(i+1)+'. '+esc(co.name||"Checkout novo")+'</h4>'
+        +field("Nome do checkout",i,"name",co.name,"Ex.: Clube Pro — R$ 50/ano")
+        +field("Valor",i,"price",co.price,"Ex.: R$ 50,00/ano")
+        +field("Dias grátis (opcional)",i,"trial",co.trial,"Ex.: 30 dias grátis")
+        +field("Link do checkout",i,"link",co.link,"https://pay.herospark.com/...")
+        +'<label class="f-label">Formas de pagamento (pode marcar várias)</label>'
+        +'<label class="plan-editor-check"><input type="checkbox" data-co-idx="'+i+'" data-co-field="payPix"'+(co.payPix!==false?" checked":"")+'> Pix</label>'
+        +'<label class="plan-editor-check"><input type="checkbox" data-co-idx="'+i+'" data-co-field="payCard"'+(co.payCard!==false?" checked":"")+'> Cartão de crédito</label>'
+        +'<label class="plan-editor-check"><input type="checkbox" data-co-idx="'+i+'" data-co-field="payBoleto"'+(co.payBoleto!==false?" checked":"")+'> Boleto</label>'
+        +field("Outro pagamento (opcional)",i,"payOther",co.payOther,"Ex.: débito, transferência...")
+        +field("Parcelas no cartão (opcional)",i,"installments",co.installments,"Ex.: em até 12x")
+        +'<div class="plan-editor-row">'
+        +'<button type="button" data-co-act="use" data-co-idx="'+i+'">Usar nos planos</button>'
+        +'<button type="button" data-co-act="test" data-co-idx="'+i+'">Abrir / testar checkout</button>'
+        +'<button type="button" data-co-act="copy" data-co-idx="'+i+'">Copiar link</button>'
+        +'<button type="button" data-co-act="dup" data-co-idx="'+i+'">Duplicar</button>'
+        +'<button type="button" data-co-act="del" data-co-idx="'+i+'">Excluir</button>'
+        +"</div></div>";
+    }).join("");
+    box.querySelectorAll("[data-co-field]").forEach(function(inp){
+      inp.addEventListener("input",function(){
+        var i=+inp.getAttribute("data-co-idx"), f=inp.getAttribute("data-co-field");
+        checkouts[i][f]=(inp.type==="checkbox")?inp.checked:inp.value;
+        save(false); msg("✓ Salvo automaticamente neste aparelho.");
+      });
+      inp.addEventListener("change",function(){
+        var i=+inp.getAttribute("data-co-idx"), f=inp.getAttribute("data-co-field");
+        if(inp.type==="checkbox"){checkouts[i][f]=inp.checked;save(false);msg("✓ Salvo automaticamente neste aparelho.");}
+      });
+    });
+    box.querySelectorAll("[data-co-act]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        var i=+btn.getAttribute("data-co-idx"), act=btn.getAttribute("data-co-act"), co=checkouts[i];
+        if(act==="del"){
+          if(checkouts.length<=1){msg("Precisa ficar pelo menos um checkout.");return;}
+          checkouts.splice(i,1); render(); save(false); msg("Checkout excluído e salvo.");
+        }
+        else if(act==="dup"){
+          var c=clone(co); c.name=(c.name||"Checkout")+" (cópia)"; checkouts.splice(i+1,0,c);
+          render(); save(false); msg("Checkout duplicado e salvo.");
+        }
+        else if(act==="copy"){
+          if(navigator.clipboard&&co.link){navigator.clipboard.writeText(co.link).then(function(){msg("✓ Link do checkout copiado.");});}
+          else msg("Link do checkout: "+(co.link||""));
+        }
+        else if(act==="test"){
+          if(co.link) window.open(co.link,"_blank","noopener");
+          else msg("Coloque o link do checkout primeiro.");
+        }
+        else if(act==="use"){
+          if(!co.link){msg("Coloque o link do checkout primeiro.");return;}
+          save(false);
+          try{
+            var plans=null;
+            try{plans=JSON.parse(localStorage.getItem(PLANS_KEY)||"null");}catch(e){}
+            if(Array.isArray(plans)&&plans.length){
+              plans.forEach(function(pl){
+                pl.link=co.link; pl.payPix=co.payPix!==false; pl.payCard=co.payCard!==false;
+                pl.payBoleto=co.payBoleto!==false; pl.payOther=co.payOther||""; pl.installments=co.installments||"";
+              });
+              localStorage.setItem(PLANS_KEY,JSON.stringify(plans));
+            }
+            msg("✓ Checkout colocado nos planos. Atualizando a página...");
+            setTimeout(function(){location.hash="#admin";location.reload();},700);
+          }catch(e){msg("Não consegui colocar nos planos neste navegador.");}
+        }
+      });
+    });
+  }
+  function addCheckout(){
+    checkouts.push({name:"Checkout novo",price:"",trial:"",link:"",payPix:true,payCard:true,payBoleto:true,payOther:"",installments:""});
+    render(); save(false);
+    msg("Checkout novo criado no fim da lista. Coloque nome, valor e link, depois toque em Salvar checkout.");
+  }
+  document.getElementById("checkoutAddBtn").addEventListener("click",addCheckout);
+  document.getElementById("checkoutAddBtnTop").addEventListener("click",addCheckout);
+  document.getElementById("checkoutSaveBtn").addEventListener("click",function(){save(true);});
+  document.getElementById("checkoutSaveBtnTop").addEventListener("click",function(){save(true);});
+  render();
 })();
 </script>
 </body>
