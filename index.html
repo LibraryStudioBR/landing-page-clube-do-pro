@@ -342,6 +342,8 @@ footer ul a:hover{color:var(--gold2)}
   .b-result{padding:22px}
   .who-card{padding:28px 24px}
 }
+
+/* Visitante: sem acesso ao editor */ .admin-fab,.admin-panel,.admin-overlay,[data-open-admin]{display:none!important}
 </style>
 </head>
 <body id="inicio">
@@ -582,7 +584,7 @@ footer ul a:hover{color:var(--gold2)}
       <div class="sec-head reveal">
         <span class="eyebrow">Galeria</span>
         <h2 id="galeria-titulo">Imagens, vídeos e <em class="gold">links</em> do Clube</h2>
-        <p>Um espaço vivo da página: fotos, vídeos, links e textos. Use o Editor Admin para adicionar quantos quiser.</p>
+        <p>Um espaço vivo da página: fotos, vídeos, links e textos do Clube do Pro.</p>
       </div>
       <div class="gal-tools">
         <div class="gal-filters" role="group" aria-label="Filtrar galeria" id="galFilters">
@@ -592,16 +594,13 @@ footer ul a:hover{color:var(--gold2)}
           <button type="button" class="gal-filter" data-filter="link" aria-pressed="false">Links</button>
           <button type="button" class="gal-filter" data-filter="text" aria-pressed="false">Textos</button>
         </div>
-        <button type="button" class="btn btn-green" data-open-admin="imagens">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-          Adicionar imagem, vídeo ou link
-        </button>
+        
       </div>
       <div class="gal-grid" id="galGrid" aria-live="polite"></div>
       <div class="gal-empty" id="galEmpty" hidden>
         <h3>Nada por aqui ainda</h3>
-        <p>Adicione imagens, vídeos, links ou textos pelo Editor Admin.</p>
-        <p style="margin-top:18px"><button type="button" class="btn btn-gold" data-open-admin="imagens">Abrir o Editor Admin</button></p>
+        <p>Novidades do Clube do Pro aparecem aqui.</p>
+        <p style="margin-top:18px"></p>
       </div>
     </div>
   </section>
@@ -667,7 +666,7 @@ footer ul a:hover{color:var(--gold2)}
       </div>
       <p class="plans-note">Valores e condições atualizados de cada plano estão na
         <a href="https://clubepro.herospark.co/p/catch-military-page-1" target="_blank" rel="noopener" style="color:var(--emerald2);font-weight:800">página oficial de assinatura</a>.
-        <button type="button" data-open-admin="planos">Editar os preços no Editor Admin</button>
+        
       </p>
     </div>
   </section>
@@ -809,10 +808,7 @@ footer ul a:hover{color:var(--gold2)}
 </footer>
 
 <!-- EDITOR ADMIN -->
-<button type="button" class="admin-fab" data-open-admin="imagens" aria-haspopup="dialog">
-  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-  <span>Editor<span class="fab-long"> Admin</span></span>
-</button>
+
 <div class="admin-overlay" id="adminOverlay"></div>
 <aside class="admin-panel" id="adminPanel" role="dialog" aria-modal="true" aria-labelledby="adminTitulo" aria-hidden="true">
   <div class="admin-head">
