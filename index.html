@@ -2111,7 +2111,7 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
         +field("Texto do botão do link",i,"button",c.button,"Ex.: Abrir link")
         +'<label class="plan-editor-check"><input type="checkbox" data-ct-idx="'+i+'" data-ct-field="active"'+(c.active!==false?" checked":"")+'> Mostrar na página (ativo)</label>'
         +'<div class="plan-editor-row">'
-        +'<button type="button" data-ct-act="open" data-ct-idx="'+i+'">Abrir link</button>'
+        +'<a data-ct-open="'+i+'" href="'+esc(normLink(c.link)||"#")+'" target="_blank" rel="noopener" style="display:inline-block;padding:9px 14px;border-radius:999px;background:var(--gold);color:#1a1405;font-weight:800;text-decoration:none">Abrir link</a>'
         +'<button type="button" data-ct-act="up" data-ct-idx="'+i+'">↑ Subir</button>'
         +'<button type="button" data-ct-act="down" data-ct-idx="'+i+'">↓ Descer</button>'
         +'<button type="button" data-ct-act="dup" data-ct-idx="'+i+'">Duplicar</button>'
@@ -2122,10 +2122,22 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
       function update(){
         var i=+inp.getAttribute("data-ct-idx"), f=inp.getAttribute("data-ct-field");
         contents[i][f]=(inp.type==="checkbox")?inp.checked:inp.value;
+        if(f==="link"){
+          var a=box.querySelector('[data-ct-open="'+i+'"]');
+          if(a) a.href=normLink(inp.value)||"#";
+        }
         renderPage(); save(false); msg("✓ Salvo automaticamente neste aparelho.");
       }
       inp.addEventListener("input",update);
       inp.addEventListener("change",update);
+    });
+    box.querySelectorAll("[data-ct-open]").forEach(function(a){
+      a.addEventListener("click",function(ev){
+        syncFromEditor();
+        var i=+a.getAttribute("data-ct-open"), u=normLink(contents[i]&&contents[i].link);
+        if(!u){ev.preventDefault();msg("Coloque o link neste conteúdo primeiro, depois toque em Abrir link.");return;}
+        a.href=u; save(false); renderPage();
+      });
     });
     box.querySelectorAll("[data-ct-act]").forEach(function(btn){
       btn.addEventListener("click",function(){
@@ -2144,7 +2156,15 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
       });
     });
   }
+  function syncFromEditor(){
+    var box=document.getElementById("contentEditorList"); if(!box)return;
+    box.querySelectorAll("[data-ct-field]").forEach(function(inp){
+      var i=+inp.getAttribute("data-ct-idx"), f=inp.getAttribute("data-ct-field");
+      if(contents[i]) contents[i][f]=(inp.type==="checkbox")?inp.checked:inp.value;
+    });
+  }
   function save(showMsg){
+    syncFromEditor(); renderPage();
     try{
       localStorage.setItem(KEY,JSON.stringify(contents));
       if(showMsg!==false){
