@@ -813,7 +813,7 @@ footer ul a:hover{color:var(--gold2)}
 <aside class="admin-panel" id="adminPanel" role="dialog" aria-modal="true" aria-labelledby="adminTitulo" aria-hidden="true">
   <div class="admin-head">
     <div>
-      <h2 id="adminTitulo">Editor Admin</h2>
+      <h2 id="adminTitulo">Dashboard do administrador</h2>
       <p>Adicione várias imagens, vídeos, links e textos à galeria da página.</p>
     </div>
     <button type="button" class="admin-close" id="adminClose" aria-label="Fechar editor">✕</button>
@@ -1595,15 +1595,63 @@ footer ul a:hover{color:var(--gold2)}
 })();
 </script>
 
-<!-- DASHBOARD DO ADMINISTRADOR (acesso escondido: #admin, sem login) -->
+<!-- LOGIN + DASHBOARD DO ADMINISTRADOR (acesso escondido: #admin) -->
 <style>
-#adminDashBtn{position:fixed;right:20px;bottom:20px;z-index:110;display:none;min-height:52px;padding:13px 22px;border-radius:999px;border:1px solid rgba(240,201,120,.65);background:rgba(8,28,20,.94);color:#ffe9bb;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 18px 44px rgba(0,0,0,.4)}
-body.admin-logged #adminDashBtn{display:inline-flex;align-items:center}
+#adminLogin{position:fixed;inset:0;z-index:120;display:none;place-items:center;padding:20px;background:rgba(4,16,11,.72);backdrop-filter:blur(6px)}
+#adminLogin.open{display:grid}
+#adminLogin .box{width:min(420px,100%);background:var(--surface,#fff);color:var(--ink,#12241d);border-radius:22px;padding:30px 28px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+#adminLogin h2{font-size:1.7rem;margin-bottom:8px}
+#adminLogin p{color:var(--muted,#52665c);margin-bottom:18px}
+#adminLogin label{display:block;font-weight:700;margin:14px 0 6px}
+#adminLogin input[type=email],#adminLogin input[type=password],#adminLogin input[type=text]{width:100%;min-height:54px;border:1px solid var(--line,#d8e0d4);border-radius:14px;padding:12px 14px;font:inherit;background:transparent;color:inherit}
+#adminLogin .showpass{display:flex;align-items:center;gap:9px;font-weight:600;margin-top:12px;cursor:pointer}
+#adminLogin .showpass input{width:20px;height:20px}
+#adminLogin button[type=submit]{width:100%;margin-top:20px}
+#adminLogin .err{color:#b3261e;font-weight:700;min-height:1.4em;margin:12px 0 0}
+#adminLogin .linkbtn{display:block;margin:8px auto 0;background:none;border:0;color:var(--muted,#52665c);font:inherit;font-weight:700;cursor:pointer;min-height:44px;text-decoration:underline}
+#adminDashBtn,#adminLogoutBtn{position:fixed;right:20px;z-index:110;display:none;min-height:52px;padding:13px 22px;border-radius:999px;border:1px solid rgba(240,201,120,.65);background:rgba(8,28,20,.94);color:#ffe9bb;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 18px 44px rgba(0,0,0,.4)}
+#adminDashBtn{bottom:20px}
+#adminLogoutBtn{bottom:84px;min-height:44px;padding:9px 18px}
+body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline-flex;align-items:center}
 </style>
+<div id="adminLogin" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitulo">
+  <form class="box" id="adminLoginForm">
+    <h2 id="adminLoginTitulo">Login do administrador</h2>
+    <p id="adminLoginTexto">Entre com seu e-mail e senha para abrir o dashboard completo.</p>
+    <label for="adminEmail">E-mail</label>
+    <input id="adminEmail" type="email" autocomplete="username" required placeholder="seu@email.com">
+    <label for="adminPass">Senha</label>
+    <input id="adminPass" type="password" autocomplete="current-password" required placeholder="Sua senha">
+    <label class="showpass"><input type="checkbox" id="adminShowPass"> Mostrar senha</label>
+    <p class="err" id="adminLoginErr" aria-live="polite"></p>
+    <button class="btn btn-gold" type="submit">Entrar</button>
+    <button class="linkbtn" type="button" id="adminForgot">Esqueci a senha — criar nova neste aparelho</button>
+    <button class="linkbtn" type="button" id="adminLoginClose">Voltar para a página</button>
+  </form>
+</div>
 <button type="button" id="adminDashBtn">Dashboard</button>
+<button type="button" id="adminLogoutBtn">Sair</button>
 <script>
 (function(){
   "use strict";
+  var KEY="clubeProAdminLogin_v2", EMAIL_KEY="clubeProAdminEmail_v2", SESSION="clubeProAdminSession_v2";
+  var box=document.getElementById("adminLogin"), form=document.getElementById("adminLoginForm");
+  var emailEl=document.getElementById("adminEmail"), passEl=document.getElementById("adminPass");
+  var err=document.getElementById("adminLoginErr");
+  function hash(text){
+    if(window.crypto&&crypto.subtle){
+      return crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)).then(function(buf){
+        return "s:"+Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,"0")}).join("");
+      });
+    }
+    var h1=0xdeadbeef,h2=0x41c6ce57;
+    for(var i=0;i<text.length;i++){var ch=text.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+    h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+    h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+    return Promise.resolve("f:"+(h2>>>0).toString(16)+(h1>>>0).toString(16));
+  }
+  function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
   function openDashboard(){
     document.body.classList.add("admin-logged");
     var panel=document.getElementById("adminPanel"), overlay=document.getElementById("adminOverlay");
@@ -1611,12 +1659,62 @@ body.admin-logged #adminDashBtn{display:inline-flex;align-items:center}
     if(overlay){overlay.classList.add("open")}
     document.body.style.overflow="hidden";
   }
-  function maybeOpen(){
-    if(location.hash==="#admin"||location.hash==="#dashboard") openDashboard();
+  function showLogin(){
+    var first=!get(KEY), savedEmail=get(EMAIL_KEY);
+    if(savedEmail&&!emailEl.value) emailEl.value=savedEmail;
+    document.getElementById("adminLoginTexto").textContent=first?
+      "Primeiro acesso: digite seu e-mail, crie uma senha e toque em Entrar. Guarde bem a senha.":
+      "Entre com seu e-mail e senha para abrir o dashboard completo: adicionar, salvar, planos e tudo mais.";
+    err.textContent="";
+    box.classList.add("open");
+    setTimeout(function(){(emailEl.value?passEl:emailEl).focus()},50);
   }
+  function maybeShow(){
+    if(location.hash==="#admin"||location.hash==="#dashboard"){
+      var logged=false; try{logged=sessionStorage.getItem(SESSION)==="1"}catch(e){}
+      if(logged) openDashboard(); else showLogin();
+    }
+  }
+  form.addEventListener("submit",function(e){
+    e.preventDefault(); err.textContent="";
+    var email=emailEl.value.trim().toLowerCase(), pass=passEl.value;
+    if(!email||email.indexOf("@")<1){err.textContent="Digite seu e-mail completo.";emailEl.focus();return}
+    if(pass.length<4){err.textContent="A senha precisa ter pelo menos 4 caracteres.";passEl.focus();return}
+    hash(email+":"+pass).then(function(h){
+      var current=get(KEY);
+      if(!current){ set(KEY,h); set(EMAIL_KEY,email); }
+      else if(h!==current){ err.textContent="E-mail ou senha incorretos. Confira e tente de novo, ou toque em Esqueci a senha."; passEl.select(); return; }
+      try{sessionStorage.setItem(SESSION,"1")}catch(e2){}
+      box.classList.remove("open");
+      openDashboard();
+    });
+  });
+  document.getElementById("adminShowPass").addEventListener("change",function(){
+    passEl.type=this.checked?"text":"password";
+  });
+  document.getElementById("adminForgot").addEventListener("click",function(){
+    try{localStorage.removeItem(KEY)}catch(e){}
+    passEl.value="";
+    showLogin();
+    err.textContent="Senha antiga apagada neste aparelho. Digite seu e-mail, crie uma senha nova e toque em Entrar.";
+    passEl.focus();
+  });
+  document.getElementById("adminLoginClose").addEventListener("click",function(){
+    box.classList.remove("open");
+    history.replaceState(null,"",location.pathname+location.search);
+  });
   document.getElementById("adminDashBtn").addEventListener("click",openDashboard);
-  window.addEventListener("hashchange",maybeOpen);
-  maybeOpen();
+  document.getElementById("adminLogoutBtn").addEventListener("click",function(){
+    document.body.classList.remove("admin-logged");
+    try{sessionStorage.removeItem(SESSION)}catch(e){}
+    var panel=document.getElementById("adminPanel"), overlay=document.getElementById("adminOverlay");
+    if(panel){panel.classList.remove("open");panel.setAttribute("aria-hidden","true")}
+    if(overlay){overlay.classList.remove("open")}
+    document.body.style.overflow="";
+    history.replaceState(null,"",location.pathname+location.search);
+  });
+  window.addEventListener("hashchange",maybeShow);
+  maybeShow();
 })();
 </script>
 </body>
