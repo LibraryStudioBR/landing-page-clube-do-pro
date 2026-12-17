@@ -904,6 +904,7 @@ footer ul a:hover{color:var(--gold2)}
         <button type="button" class="btn btn-gold" id="planAddBtnTop">+ Adicionar plano</button>
       </div>
       <p class="hint">Também salva sozinho quando você digita. O botão <b>Salvar planos</b> fica aqui em cima e no fim da lista.</p>
+      <p class="admin-msg" id="planMsgTop" aria-live="polite" style="margin:0 0 6px;font-size:1.05rem"></p>
       <div id="planEditorList"></div>
       <div class="admin-stack" style="margin-top:18px">
         <button type="button" class="btn btn-gold" id="planAddBtn">+ Adicionar novo plano</button>
@@ -1755,7 +1756,9 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
   }
   var plans=load();
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-  function msg(text){var m=document.getElementById("planMsg"); if(m)m.textContent=text;}
+  function msg(text){
+    ["planMsg","planMsgTop"].forEach(function(id){var m=document.getElementById(id); if(m)m.textContent=text;});
+  }
   function renderPage(){
     var grid=document.querySelector(".plans"); if(!grid)return;
     grid.innerHTML=plans.filter(function(pl){return pl.active!==false}).map(function(pl){
@@ -1801,7 +1804,7 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
         else if(f==="featured"||f==="active") plans[i][f]=inp.checked;
         else plans[i][f]=inp.value;
         renderPage();
-        try{localStorage.setItem(KEY,JSON.stringify(plans)); msg("Salvo automaticamente neste aparelho.");}catch(e){}
+        try{localStorage.setItem(KEY,JSON.stringify(plans)); msg("✓ Salvo automaticamente neste aparelho.");}catch(e){}
       });
       inp.addEventListener("change",function(){
         var i=+inp.getAttribute("data-plan-idx"), f=inp.getAttribute("data-plan-field");
@@ -1820,7 +1823,16 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
     });
   }
   function save(){
-    try{localStorage.setItem(KEY,JSON.stringify(plans)); msg("Planos salvos neste aparelho: "+plans.length+" plano(s) na lista completa.");}
+    try{
+      localStorage.setItem(KEY,JSON.stringify(plans));
+      var hora=new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+      msg("✓ Planos salvos neste aparelho às "+hora+": "+plans.length+" plano(s) na lista completa.");
+      ["planSaveBtn","planSaveBtnTop"].forEach(function(id){
+        var b=document.getElementById(id); if(!b)return;
+        var original=b.textContent; b.textContent="✓ Salvo!";
+        setTimeout(function(){b.textContent=original;},2500);
+      });
+    }
     catch(e){msg("Não consegui salvar neste navegador. Exporte a lista para guardar.");}
     renderPage();
   }
