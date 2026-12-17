@@ -898,7 +898,7 @@ footer ul a:hover{color:var(--gold2)}
 
     <section class="admin-pane" data-pane="planos">
       <h3>Planos — lista completa</h3>
-      <p class="hint">Edite todos os planos: nome, período, <b>valor</b>, descrição, benefícios, botão e link de assinatura. Pode <b>adicionar</b> plano novo, duplicar, ordenar, ocultar ou excluir. Toque em <b>Salvar planos</b> para guardar neste aparelho; a página mostra a mudança na hora.</p>
+      <p class="hint">Edite todos os planos: nome, período, <b>valor</b>, descrição, benefícios, botão, link do checkout e formas de pagamento (Pix, cartão, boleto e outros). Pode <b>adicionar</b> plano novo, duplicar, ordenar, ocultar ou excluir. Toque em <b>Salvar planos</b> para guardar neste aparelho; a página mostra a mudança na hora.</p>
       <div class="plan-savebar">
         <button type="button" class="btn btn-green" id="planSaveBtnTop">Salvar planos</button>
         <button type="button" class="btn btn-gold" id="planAddBtnTop">+ Adicionar plano</button>
@@ -1736,6 +1736,8 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
 <style>
 .plan-savebar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;padding:12px 0;background:var(--bg)}
 .plan-savebar .btn{flex:1;min-height:54px}
+.plan-pay{margin:-6px 0 14px}.plan-pay small{font-weight:700;color:var(--muted)}
+.plan.featured .plan-pay small{color:#c4d6c6}
 .plan-editor-card{border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0;background:var(--surface)}
 .plan-editor-card h4{margin:0 0 4px;font-size:1.05rem}
 .plan-editor-card textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;padding:10px 11px;font:inherit;background:transparent;color:inherit}
@@ -1748,7 +1750,7 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
 (function(){
   "use strict";
   var KEY="clubeProPlans_v1";
-  var DEFAULTS=[{"period": "Mês a mês", "name": "Mensal", "desc": "Para conhecer o Clube e começar sem compromisso longo.", "benefits": ["Acesso ao conteúdo de autocuidado", "Estude online, no seu ritmo", "Flexibilidade para começar agora"], "price": "", "button": "Assinar o Mensal", "link": "https://clubepro.herospark.co/p/catch-military-page-1", "featured": false, "active": true}, {"period": "3 ou 6 meses", "name": "Trimestral / Semestral", "desc": "Para criar constância e atravessar uma estação inteira cuidando de si.", "benefits": ["Acesso ao conteúdo de autocuidado", "Tempo para firmar os rituais", "Compromisso na medida certa"], "price": "", "button": "Assinar Trimestral / Semestral", "link": "https://clubepro.herospark.co/p/catch-military-page-1", "featured": false, "active": true}, {"period": "12 meses", "name": "Anual", "desc": "Um ano inteiro de cuidado, acompanhando as fases da sua vida.", "benefits": ["Acesso ao conteúdo de autocuidado", "Um ano para aprofundar cada pilar", "Sem se preocupar com renovação todo mês"], "price": "", "button": "Assinar o Anual", "link": "https://clubepro.herospark.co/p/catch-military-page-1", "featured": true, "active": true}, {"period": "Para sempre", "name": "Vitalício", "desc": "Para quem quer o Clube como companheiro definitivo da própria vida.", "benefits": ["Acesso ao conteúdo de autocuidado", "Volte aos temas quando precisar", "Um cuidado para a vida toda"], "price": "", "button": "Assinar o Vitalício", "link": "https://clubepro.herospark.co/p/catch-military-page-1", "featured": false, "active": true}];
+  var DEFAULTS=[{"period": "Mês a mês", "name": "Mensal", "desc": "Para conhecer o Clube e começar sem compromisso longo.", "benefits": ["Acesso ao conteúdo de autocuidado", "Estude online, no seu ritmo", "Flexibilidade para começar agora"], "price": "", "button": "Assinar o Mensal", "link": "https://clubepro.herospark.co/p/catch-military-page-1", "featured": false, "active": true, "payPix": true, "payCard": true, "payBoleto": true, "payOther": "", "installments": ""}, {"period": "3 ou 6 meses", "name": "Trimestral / Semestral", "desc": "Para criar constância e atravessar uma estação inteira cuidando de si.", "benefits": ["Acesso ao conteúdo de autocuidado", "Tempo para firmar os rituais", "Compromisso na medida certa"], "price": "", "button": "Assinar Trimestral / Semestral", "link": "https://clubepro.herospark.co/p/catch-military-page-1", "featured": false, "active": true, "payPix": true, "payCard": true, "payBoleto": true, "payOther": "", "installments": ""}, {"period": "12 meses", "name": "Anual", "desc": "Um ano inteiro de cuidado, acompanhando as fases da sua vida.", "benefits": ["Acesso ao conteúdo de autocuidado", "Um ano para aprofundar cada pilar", "Sem se preocupar com renovação todo mês"], "price": "", "button": "Assinar o Anual", "link": "https://clubepro.herospark.co/p/catch-military-page-1", "featured": true, "active": true, "payPix": true, "payCard": true, "payBoleto": true, "payOther": "", "installments": ""}, {"period": "Para sempre", "name": "Vitalício", "desc": "Para quem quer o Clube como companheiro definitivo da própria vida.", "benefits": ["Acesso ao conteúdo de autocuidado", "Volte aos temas quando precisar", "Um cuidado para a vida toda"], "price": "", "button": "Assinar o Vitalício", "link": "https://clubepro.herospark.co/p/catch-military-page-1", "featured": false, "active": true, "payPix": true, "payCard": true, "payBoleto": true, "payOther": "", "installments": ""}];
   function clone(x){return JSON.parse(JSON.stringify(x))}
   function load(){
     try{var raw=localStorage.getItem(KEY); if(raw){var d=JSON.parse(raw); if(Array.isArray(d)&&d.length) return d;}}catch(e){}
@@ -1758,6 +1760,15 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   function msg(text){
     ["planMsg","planMsgTop"].forEach(function(id){var m=document.getElementById(id); if(m)m.textContent=text;});
+  }
+  function paymentBadges(pl){
+    var methods=[];
+    if(pl.payPix!==false) methods.push("Pix");
+    if(pl.payCard!==false) methods.push("Cartão"+(pl.installments?" "+pl.installments:""));
+    if(pl.payBoleto!==false) methods.push("Boleto");
+    if((pl.payOther||"").trim()) methods.push(pl.payOther.trim());
+    if(!methods.length) return "";
+    return '<p class="plan-pay"><small>Checkout: '+esc(methods.join(" • "))+"</small></p>";
   }
   function renderPage(){
     var grid=document.querySelector(".plans"); if(!grid)return;
@@ -1770,6 +1781,7 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
         +(pl.desc?'<p class="plan-for">'+esc(pl.desc)+"</p>":"")
         +(benefits?"<ul>"+benefits+"</ul>":"")
         +'<p class="plan-price">'+(price?esc(price):"<small>Valor na página de assinatura</small>")+"</p>"
+        +paymentBadges(pl)
         +'<a class="btn '+(pl.featured?"btn-gold":"btn-green")+'" href="'+esc(pl.link||"#planos")+'" target="_blank" rel="noopener">'+esc(pl.button||"Assinar")+"</a>"
         +"</article>";
     }).join("");
@@ -1787,7 +1799,13 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
         +field("Descrição",i,"desc",pl.desc,"Para quem é este plano")
         +'<label class="f-label">Benefícios (um por linha)</label><textarea data-plan-idx="'+i+'" data-plan-field="benefits">'+esc((pl.benefits||[]).join("\n"))+'</textarea>'
         +field("Texto do botão",i,"button",pl.button,"Ex.: Assinar o Mensal")
-        +field("Link de assinatura",i,"link",pl.link,"https://...")
+        +field("Link do checkout (pagamento)",i,"link",pl.link,"https://...")
+        +'<label class="f-label">Checkout — formas de pagamento (pode marcar várias)</label>'
+        +'<label class="plan-editor-check"><input type="checkbox" data-plan-idx="'+i+'" data-plan-field="payPix"'+(pl.payPix!==false?" checked":"")+'> Pix</label>'
+        +'<label class="plan-editor-check"><input type="checkbox" data-plan-idx="'+i+'" data-plan-field="payCard"'+(pl.payCard!==false?" checked":"")+'> Cartão de crédito</label>'
+        +'<label class="plan-editor-check"><input type="checkbox" data-plan-idx="'+i+'" data-plan-field="payBoleto"'+(pl.payBoleto!==false?" checked":"")+'> Boleto</label>'
+        +field("Outro pagamento (opcional)",i,"payOther",pl.payOther,"Ex.: débito, transferência...")
+        +field("Parcelas no cartão (opcional)",i,"installments",pl.installments,"Ex.: em até 12x")
         +'<label class="plan-editor-check"><input type="checkbox" data-plan-idx="'+i+'" data-plan-field="featured"'+(pl.featured?" checked":"")+'> Plano em destaque</label>'
         +'<label class="plan-editor-check"><input type="checkbox" data-plan-idx="'+i+'" data-plan-field="active"'+(pl.active!==false?" checked":"")+'> Mostrar na página (ativo)</label>'
         +'<div class="plan-editor-row">'
@@ -1801,14 +1819,14 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
       inp.addEventListener("input",function(){
         var i=+inp.getAttribute("data-plan-idx"), f=inp.getAttribute("data-plan-field");
         if(f==="benefits") plans[i].benefits=inp.value.split("\n");
-        else if(f==="featured"||f==="active") plans[i][f]=inp.checked;
+        else if(inp.type==="checkbox") plans[i][f]=inp.checked;
         else plans[i][f]=inp.value;
         renderPage();
         try{localStorage.setItem(KEY,JSON.stringify(plans)); msg("✓ Salvo automaticamente neste aparelho.");}catch(e){}
       });
       inp.addEventListener("change",function(){
         var i=+inp.getAttribute("data-plan-idx"), f=inp.getAttribute("data-plan-field");
-        if(f==="featured"||f==="active"){plans[i][f]=inp.checked;renderPage();}
+        if(inp.type==="checkbox"){plans[i][f]=inp.checked;renderPage();try{localStorage.setItem(KEY,JSON.stringify(plans));msg("✓ Salvo automaticamente neste aparelho.");}catch(e){}}
       });
     });
     box.querySelectorAll("[data-plan-act]").forEach(function(btn){
@@ -1837,7 +1855,7 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
     renderPage();
   }
   document.getElementById("planAddBtn").addEventListener("click",function(){
-    plans.push({period:"",name:"Plano novo",desc:"",benefits:["Acesso ao conteúdo de autocuidado"],price:"",button:"Assinar",link:"https://clubepro.herospark.co/p/catch-military-page-1",featured:false,active:true});
+    plans.push({period:"",name:"Plano novo",desc:"",benefits:["Acesso ao conteúdo de autocuidado"],price:"",button:"Assinar",link:"https://clubepro.herospark.co/p/catch-military-page-1",featured:false,active:true,payPix:true,payCard:true,payBoleto:true,payOther:"",installments:""});
     renderEditor(); renderPage(); msg("Plano novo adicionado no fim da lista. Edite o nome e o valor, depois toque em Salvar planos.");
   });
   document.getElementById("planSaveBtn").addEventListener("click",save);
