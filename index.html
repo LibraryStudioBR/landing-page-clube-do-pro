@@ -897,18 +897,22 @@ footer ul a:hover{color:var(--gold2)}
     </section>
 
     <section class="admin-pane" data-pane="planos">
-      <h3>Preços dos planos</h3>
-      <p class="hint">Escreva o preço do jeito que quer mostrar (com o período, se quiser). Deixe em branco para mostrar “Valor na página de assinatura”. A mudança aparece na página na hora.</p>
-      <label class="f-label" for="price-mensal">Plano Mensal</label>
-      <input class="f-input" id="price-mensal" data-plan-input="mensal" type="text" placeholder="Escreva o preço, ex.: valor/mês">
-      <label class="f-label" for="price-trimestral">Plano Trimestral / Semestral</label>
-      <input class="f-input" id="price-trimestral" data-plan-input="trimestral-semestral" type="text" placeholder="Escreva o preço, ex.: valor/trimestre">
-      <label class="f-label" for="price-anual">Plano Anual</label>
-      <input class="f-input" id="price-anual" data-plan-input="anual" type="text" placeholder="Escreva o preço, ex.: valor/ano">
-      <label class="f-label" for="price-vitalicio">Plano Vitalício</label>
-      <input class="f-input" id="price-vitalicio" data-plan-input="vitalicio" type="text" placeholder="Escreva o preço do vitalício">
+      <h3>Planos — lista completa</h3>
+      <p class="hint">Edite todos os planos: nome, período, <b>valor</b>, descrição, benefícios, botão e link de assinatura. Pode <b>adicionar</b> plano novo, duplicar, ordenar, ocultar ou excluir. Toque em <b>Salvar planos</b> para guardar neste aparelho; a página mostra a mudança na hora.</p>
+      <div id="planEditorList"></div>
+      <div class="admin-stack" style="margin-top:18px">
+        <button type="button" class="btn btn-gold" id="planAddBtn">+ Adicionar novo plano</button>
+        <button type="button" class="btn btn-green" id="planSaveBtn">Salvar planos</button>
+        <button type="button" class="btn btn-outline" id="planExportBtn">Exportar lista de planos (baixar arquivo)</button>
+        <label class="dropzone" id="planImportDrop">
+          <input type="file" id="planImportFile" accept=".json,application/json">
+          Importar lista de planos
+          <small>toque para escolher o arquivo .json</small>
+        </label>
+        <button type="button" class="btn btn-outline" id="planResetBtn">Restaurar planos originais</button>
+      </div>
       <p class="admin-msg" id="planMsg" aria-live="polite"></p>
-      <p class="hint" style="margin-top:6px">Para guardar os preços junto com a galeria, use a aba Guardar → Exportar.</p>
+      <p class="hint">Para o visitante ver os planos novos/alterados em todos os aparelhos, exporte a lista e envie o arquivo ao Muse para publicar.</p>
     </section>
 
     <section class="admin-pane" data-pane="itens">
@@ -1719,6 +1723,126 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
   });
   window.addEventListener("hashchange",maybeShow);
   maybeShow();
+})();
+</script>
+
+<!-- EDITOR COMPLETO DE PLANOS -->
+<style>
+.plan-editor-card{border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0;background:var(--surface)}
+.plan-editor-card h4{margin:0 0 4px;font-size:1.05rem}
+.plan-editor-card textarea{width:100%;min-height:84px;border:1px solid var(--line);border-radius:10px;padding:10px 11px;font:inherit;background:transparent;color:inherit}
+.plan-editor-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.plan-editor-row button{min-height:44px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.plan-editor-check{display:flex;align-items:center;gap:9px;font-weight:700;margin-top:12px;cursor:pointer}
+.plan-editor-check input{width:20px;height:20px}
+</style>
+<script>
+(function(){
+  "use strict";
+  var KEY="clubeProPlans_v1";
+  var DEFAULTS=[{"period": "Mês a mês", "name": "Mensal", "desc": "Para conhecer o Clube e começar sem compromisso longo.", "benefits": ["Acesso ao conteúdo de autocuidado", "Estude online, no seu ritmo", "Flexibilidade para começar agora"], "price": "", "button": "Assinar o Mensal", "link": "https://clubepro.herospark.co/p/catch-military-page-1", "featured": false, "active": true}, {"period": "3 ou 6 meses", "name": "Trimestral / Semestral", "desc": "Para criar constância e atravessar uma estação inteira cuidando de si.", "benefits": ["Acesso ao conteúdo de autocuidado", "Tempo para firmar os rituais", "Compromisso na medida certa"], "price": "", "button": "Assinar Trimestral / Semestral", "link": "https://clubepro.herospark.co/p/catch-military-page-1", "featured": false, "active": true}, {"period": "12 meses", "name": "Anual", "desc": "Um ano inteiro de cuidado, acompanhando as fases da sua vida.", "benefits": ["Acesso ao conteúdo de autocuidado", "Um ano para aprofundar cada pilar", "Sem se preocupar com renovação todo mês"], "price": "", "button": "Assinar o Anual", "link": "https://clubepro.herospark.co/p/catch-military-page-1", "featured": true, "active": true}, {"period": "Para sempre", "name": "Vitalício", "desc": "Para quem quer o Clube como companheiro definitivo da própria vida.", "benefits": ["Acesso ao conteúdo de autocuidado", "Volte aos temas quando precisar", "Um cuidado para a vida toda"], "price": "", "button": "Assinar o Vitalício", "link": "https://clubepro.herospark.co/p/catch-military-page-1", "featured": false, "active": true}];
+  function clone(x){return JSON.parse(JSON.stringify(x))}
+  function load(){
+    try{var raw=localStorage.getItem(KEY); if(raw){var d=JSON.parse(raw); if(Array.isArray(d)&&d.length) return d;}}catch(e){}
+    return clone(DEFAULTS);
+  }
+  var plans=load();
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function msg(text){var m=document.getElementById("planMsg"); if(m)m.textContent=text;}
+  function renderPage(){
+    var grid=document.querySelector(".plans"); if(!grid)return;
+    grid.innerHTML=plans.filter(function(pl){return pl.active!==false}).map(function(pl){
+      var benefits=(pl.benefits||[]).filter(Boolean).map(function(b){return "<li>✓ "+esc(b)+"</li>"}).join("");
+      var price=(pl.price||"").trim();
+      return '<article class="plan'+(pl.featured?" featured":"")+'">'
+        +(pl.period?'<span class="plan-period">'+esc(pl.period)+'</span>':"")
+        +"<h3>"+esc(pl.name||"Plano")+"</h3>"
+        +(pl.desc?'<p class="plan-for">'+esc(pl.desc)+"</p>":"")
+        +(benefits?"<ul>"+benefits+"</ul>":"")
+        +'<p class="plan-price">'+(price?esc(price):"<small>Valor na página de assinatura</small>")+"</p>"
+        +'<a class="btn '+(pl.featured?"btn-gold":"btn-green")+'" href="'+esc(pl.link||"#planos")+'" target="_blank" rel="noopener">'+esc(pl.button||"Assinar")+"</a>"
+        +"</article>";
+    }).join("");
+  }
+  function field(label,idx,name,value,placeholder){
+    return '<label class="f-label">'+label+'</label><input class="f-input" data-plan-idx="'+idx+'" data-plan-field="'+name+'" type="text" value="'+esc(value||"")+'" placeholder="'+esc(placeholder||"")+'">';
+  }
+  function renderEditor(){
+    var box=document.getElementById("planEditorList"); if(!box)return;
+    box.innerHTML=plans.map(function(pl,i){
+      return '<div class="plan-editor-card"><h4>'+(i+1)+'. '+esc(pl.name||"Plano novo")+'</h4>'
+        +field("Nome do plano",i,"name",pl.name,"Ex.: Mensal")
+        +field("Período",i,"period",pl.period,"Ex.: Mês a mês")
+        +field("Valor do plano",i,"price",pl.price,"Ex.: R$ 00,00/mês")
+        +field("Descrição",i,"desc",pl.desc,"Para quem é este plano")
+        +'<label class="f-label">Benefícios (um por linha)</label><textarea data-plan-idx="'+i+'" data-plan-field="benefits">'+esc((pl.benefits||[]).join("\n"))+'</textarea>'
+        +field("Texto do botão",i,"button",pl.button,"Ex.: Assinar o Mensal")
+        +field("Link de assinatura",i,"link",pl.link,"https://...")
+        +'<label class="plan-editor-check"><input type="checkbox" data-plan-idx="'+i+'" data-plan-field="featured"'+(pl.featured?" checked":"")+'> Plano em destaque</label>'
+        +'<label class="plan-editor-check"><input type="checkbox" data-plan-idx="'+i+'" data-plan-field="active"'+(pl.active!==false?" checked":"")+'> Mostrar na página (ativo)</label>'
+        +'<div class="plan-editor-row">'
+        +'<button type="button" data-plan-act="up" data-plan-idx="'+i+'">↑ Subir</button>'
+        +'<button type="button" data-plan-act="down" data-plan-idx="'+i+'">↓ Descer</button>'
+        +'<button type="button" data-plan-act="dup" data-plan-idx="'+i+'">Duplicar</button>'
+        +'<button type="button" data-plan-act="del" data-plan-idx="'+i+'">Excluir</button>'
+        +"</div></div>";
+    }).join("");
+    box.querySelectorAll("[data-plan-field]").forEach(function(inp){
+      inp.addEventListener("input",function(){
+        var i=+inp.getAttribute("data-plan-idx"), f=inp.getAttribute("data-plan-field");
+        if(f==="benefits") plans[i].benefits=inp.value.split("\n");
+        else if(f==="featured"||f==="active") plans[i][f]=inp.checked;
+        else plans[i][f]=inp.value;
+        renderPage();
+      });
+      inp.addEventListener("change",function(){
+        var i=+inp.getAttribute("data-plan-idx"), f=inp.getAttribute("data-plan-field");
+        if(f==="featured"||f==="active"){plans[i][f]=inp.checked;renderPage();}
+      });
+    });
+    box.querySelectorAll("[data-plan-act]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        var i=+btn.getAttribute("data-plan-idx"), act=btn.getAttribute("data-plan-act");
+        if(act==="del"){ if(plans.length<=1){msg("Precisa ficar pelo menos um plano.");return;} plans.splice(i,1); }
+        else if(act==="dup"){ var c=clone(plans[i]); c.name=(c.name||"Plano")+" (cópia)"; plans.splice(i+1,0,c); }
+        else if(act==="up"&&i>0){ var a=plans[i-1];plans[i-1]=plans[i];plans[i]=a; }
+        else if(act==="down"&&i<plans.length-1){ var b=plans[i+1];plans[i+1]=plans[i];plans[i]=b; }
+        renderEditor(); renderPage(); msg("Lista atualizada. Toque em Salvar planos para guardar.");
+      });
+    });
+  }
+  function save(){
+    try{localStorage.setItem(KEY,JSON.stringify(plans)); msg("Planos salvos neste aparelho: "+plans.length+" plano(s) na lista completa.");}
+    catch(e){msg("Não consegui salvar neste navegador. Exporte a lista para guardar.");}
+    renderPage();
+  }
+  document.getElementById("planAddBtn").addEventListener("click",function(){
+    plans.push({period:"",name:"Plano novo",desc:"",benefits:["Acesso ao conteúdo de autocuidado"],price:"",button:"Assinar",link:"https://clubepro.herospark.co/p/catch-military-page-1",featured:false,active:true});
+    renderEditor(); renderPage(); msg("Plano novo adicionado no fim da lista. Edite o nome e o valor, depois toque em Salvar planos.");
+  });
+  document.getElementById("planSaveBtn").addEventListener("click",save);
+  document.getElementById("planExportBtn").addEventListener("click",function(){
+    var blob=new Blob([JSON.stringify({app:"clube-do-pro-planos",version:1,exportedAt:new Date().toISOString(),plans:plans},null,2)],{type:"application/json"});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="planos-clube-do-pro.json"; a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+    msg("Lista de planos exportada. Envie o arquivo ao Muse para publicar para todos os visitantes.");
+  });
+  document.getElementById("planImportFile").addEventListener("change",function(){
+    var file=this.files&&this.files[0]; if(!file)return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var d=JSON.parse(String(r.result)); var list=Array.isArray(d)?d:d.plans;
+        if(!Array.isArray(list)||!list.length) throw new Error("bad");
+        plans=list; renderEditor(); renderPage(); save(); msg("Lista de planos importada e salva: "+plans.length+" plano(s).");
+      }catch(e){msg("Arquivo inválido. Importe um arquivo exportado por este editor.");}
+    };
+    r.readAsText(file); this.value="";
+  });
+  document.getElementById("planResetBtn").addEventListener("click",function(){
+    plans=clone(DEFAULTS); renderEditor(); renderPage(); save(); msg("Planos originais restaurados e salvos.");
+  });
+  renderEditor(); renderPage();
 })();
 </script>
 </body>
