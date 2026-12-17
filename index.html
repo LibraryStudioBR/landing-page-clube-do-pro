@@ -2195,5 +2195,43 @@ body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline
   renderEditor(); renderPage();
 })();
 </script>
+
+<!-- MENU LINKS BOTÃO: ABRIR NO CLIQUE -->
+<style>
+nav.main a{border:1px solid rgba(240,201,120,.35);background:rgba(255,255,255,.07);cursor:pointer}
+nav.main a:hover,nav.main a:focus-visible{background:rgba(240,201,120,.28);color:#fff;outline:none}
+nav.main a.nav-active{background:linear-gradient(145deg,var(--gold2),var(--gold));color:var(--gold-ink);border-color:transparent}
+.mobile-nav a{cursor:pointer}
+.mobile-nav a.nav-active{color:var(--gold2)}
+section[id]{scroll-margin-top:calc(var(--header-h) + 16px)}
+</style>
+<script>
+(function(){
+  "use strict";
+  var links=document.querySelectorAll('nav.main a[href^="#"], .mobile-nav a[href^="#"]');
+  function targetFor(hash){
+    if(hash==="#conteudo"){
+      var extra=document.getElementById("conteudos-extra");
+      if(extra&&!extra.hidden) return extra;
+    }
+    return document.querySelector(hash);
+  }
+  links.forEach(function(a){
+    a.addEventListener("click",function(ev){
+      var hash=a.getAttribute("href");
+      if(!hash||hash==="#admin") return; /* Login admin segue normal */
+      var el=targetFor(hash);
+      if(!el) return;
+      ev.preventDefault();
+      links.forEach(function(x){x.classList.toggle("nav-active",x.getAttribute("href")===hash);});
+      var nav=document.getElementById("mobileNav"), btn=document.getElementById("menuBtn");
+      if(nav) nav.classList.remove("open");
+      if(btn) btn.setAttribute("aria-expanded","false");
+      el.scrollIntoView({behavior:"smooth",block:"start"});
+      try{history.pushState(null,"",hash);}catch(e){}
+    });
+  });
+})();
+</script>
 </body>
 </html>
