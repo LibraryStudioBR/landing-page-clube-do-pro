@@ -343,7 +343,7 @@ footer ul a:hover{color:var(--gold2)}
   .who-card{padding:28px 24px}
 }
 
-/* Visitante: sem acesso ao editor */ .admin-fab,.admin-panel,.admin-overlay,[data-open-admin]{display:none!important}
+/* Visitante: sem acesso ao editor */ .admin-fab,[data-open-admin]{display:none!important}
 </style>
 </head>
 <body id="inicio">
@@ -1592,6 +1592,127 @@ footer ul a:hover{color:var(--gold2)}
   renderGallery();
   renderItems();
   renderPrices();
+})();
+</script>
+
+<!-- LOGIN DO ADMINISTRADOR (acesso escondido: #admin) -->
+<style>
+#adminLogin{position:fixed;inset:0;z-index:120;display:none;place-items:center;padding:20px;background:rgba(4,16,11,.72);backdrop-filter:blur(6px)}
+#adminLogin.open{display:grid}
+#adminLogin .box{width:min(420px,100%);background:var(--surface,#fff);color:var(--ink,#12241d);border-radius:22px;padding:30px 28px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+#adminLogin h2{font-size:1.7rem;margin-bottom:8px}
+#adminLogin p{color:var(--muted,#52665c);margin-bottom:20px}
+#adminLogin label{display:block;font-weight:700;margin:14px 0 6px}
+#adminLogin input{width:100%;min-height:52px;border:1px solid var(--line,#d8e0d4);border-radius:14px;padding:12px 14px;font:inherit;background:transparent;color:inherit}
+#adminLogin button[type=submit]{width:100%;margin-top:22px}
+#adminLogin .err{color:#b3261e;font-weight:700;min-height:1.4em;margin:12px 0 0}
+#adminLogin .close{margin-top:12px;width:100%;background:none;border:0;color:var(--muted,#52665c);font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+#adminDashBtn,#adminLogoutBtn{position:fixed;right:20px;z-index:110;display:none;min-height:52px;padding:13px 22px;border-radius:999px;border:1px solid rgba(240,201,120,.65);background:rgba(8,28,20,.94);color:#ffe9bb;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 18px 44px rgba(0,0,0,.4)}
+#adminDashBtn{bottom:20px}
+#adminLogoutBtn{bottom:84px;min-height:44px;padding:9px 18px}
+body.admin-logged #adminDashBtn,body.admin-logged #adminLogoutBtn{display:inline-flex;align-items:center}
+</style>
+<div id="adminLogin" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitulo">
+  <form class="box" id="adminLoginForm">
+    <h2 id="adminLoginTitulo">Área do administrador</h2>
+    <p id="adminLoginTexto">Entre com seu e-mail e senha para acessar o dashboard.</p>
+    <label for="adminEmail">E-mail</label>
+    <input id="adminEmail" type="email" autocomplete="username" required placeholder="seu@email.com">
+    <label for="adminPass">Senha</label>
+    <input id="adminPass" type="password" autocomplete="current-password" required minlength="8" placeholder="Sua senha">
+    <div id="adminConfirmWrap" hidden>
+      <label for="adminPass2">Confirmar senha</label>
+      <input id="adminPass2" type="password" autocomplete="new-password" minlength="8" placeholder="Repita a senha">
+    </div>
+    <p class="err" id="adminLoginErr" aria-live="polite"></p>
+    <button class="btn btn-gold" type="submit" id="adminLoginBtn">Entrar no dashboard</button>
+    <button class="close" type="button" id="adminLoginClose">Voltar para a página</button>
+  </form>
+</div>
+<button type="button" id="adminDashBtn">Dashboard</button>
+<button type="button" id="adminLogoutBtn">Sair</button>
+<script>
+(function(){
+  "use strict";
+  var ALLOWED_EMAIL_HASH="e67f85d02e7296d0acf59fbf84fc1dcc54f38d517dbe2163b5d30b3ea5ed0fc7";
+  var KEY="clubeProLandingAdminHash_v1";
+  var SESSION="clubeProLandingAdminSession_v1";
+  var box=document.getElementById("adminLogin"), form=document.getElementById("adminLoginForm");
+  var emailEl=document.getElementById("adminEmail"), passEl=document.getElementById("adminPass"), pass2El=document.getElementById("adminPass2");
+  var err=document.getElementById("adminLoginErr"), confirmWrap=document.getElementById("adminConfirmWrap");
+  function sha(text){
+    if(!window.crypto||!crypto.subtle) return Promise.reject(new Error("no-crypto"));
+    return crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)).then(function(buf){
+      return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,"0")}).join("");
+    });
+  }
+  function stored(){ try{return localStorage.getItem(KEY)}catch(e){return null} }
+  function openDashboard(){
+    var panel=document.getElementById("adminPanel"), overlay=document.getElementById("adminOverlay");
+    if(panel){panel.classList.add("open");panel.setAttribute("aria-hidden","false")}
+    if(overlay){overlay.classList.add("open")}
+    document.body.style.overflow="hidden";
+  }
+  function loggedIn(){
+    document.body.classList.add("admin-logged");
+    try{sessionStorage.setItem(SESSION,"1")}catch(e){}
+    box.classList.remove("open");
+    openDashboard();
+  }
+  function showLogin(){
+    var first=!stored();
+    confirmWrap.hidden=!first;
+    pass2El.required=first;
+    document.getElementById("adminLoginTexto").textContent=first?
+      "Primeiro acesso neste aparelho: confirme seu e-mail de administrador e crie sua senha (mínimo 8 caracteres). Guarde bem a senha.":
+      "Entre com seu e-mail e senha para acessar o dashboard.";
+    document.getElementById("adminLoginBtn").textContent=first?"Criar senha e entrar":"Entrar no dashboard";
+    err.textContent="";
+    box.classList.add("open");
+    setTimeout(function(){emailEl.focus()},50);
+  }
+  function maybeShow(){
+    if(location.hash==="#admin"||location.hash==="#dashboard"){
+      var logged=false; try{logged=sessionStorage.getItem(SESSION)==="1"}catch(e){}
+      if(logged){document.body.classList.add("admin-logged");openDashboard()}
+      else showLogin();
+    }
+  }
+  form.addEventListener("submit",function(e){
+    e.preventDefault(); err.textContent="";
+    var email=emailEl.value.trim().toLowerCase(), pass=passEl.value;
+    sha(email).then(function(eh){
+      if(eh!==ALLOWED_EMAIL_HASH) throw new Error("E-mail de administrador não reconhecido.");
+      return sha(email+":"+pass);
+    }).then(function(hash){
+      var current=stored();
+      if(!current){
+        if(pass.length<8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
+        if(pass!==pass2El.value) throw new Error("As senhas não são iguais. Tente de novo.");
+        try{localStorage.setItem(KEY,hash)}catch(e2){throw new Error("Não consegui guardar a senha neste navegador.")}
+        loggedIn();
+      }else if(hash===current){ loggedIn(); }
+      else throw new Error("E-mail ou senha incorretos.");
+    }).catch(function(ex){
+      err.textContent=(ex&&ex.message&&ex.message!=="no-crypto")?ex.message:"Abra o site pelo link oficial (https) para entrar.";
+    });
+  });
+  document.getElementById("adminLoginClose").addEventListener("click",function(){
+    box.classList.remove("open");
+    history.replaceState(null,"",location.pathname+location.search);
+  });
+  document.getElementById("adminDashBtn").addEventListener("click",openDashboard);
+  document.getElementById("adminLogoutBtn").addEventListener("click",function(){
+    document.body.classList.remove("admin-logged");
+    try{sessionStorage.removeItem(SESSION)}catch(e){}
+    var panel=document.getElementById("adminPanel"), overlay=document.getElementById("adminOverlay");
+    if(panel){panel.classList.remove("open");panel.setAttribute("aria-hidden","true")}
+    if(overlay){overlay.classList.remove("open")}
+    document.body.style.overflow="";
+    history.replaceState(null,"",location.pathname+location.search);
+  });
+  window.addEventListener("hashchange",maybeShow);
+  maybeShow();
 })();
 </script>
 </body>
